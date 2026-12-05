@@ -52,7 +52,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-日常使用直接双击 **`launch.vbs`** 即可无黑框启动。
+日常使用直接双击 **`launch.pyw`** 或 **`launch.vbs`** 即可无黑框启动。
 
 ---
 
