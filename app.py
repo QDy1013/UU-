@@ -17,6 +17,12 @@ from advisor.network_probe import LiveMonitor, measure_rtt_jitter_loss, measure_
 from advisor.recommender import recommend_stream_settings
 from advisor.system_health import collect_system_health
 
+# pythonw.exe 无控制台运行时 stdout/stderr 为 None，提前重定向防止第三方库写日志崩溃
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
 APP_DIR = Path(__file__).resolve().parent
 WEB_DIR = APP_DIR / "web"
 ICON_PATH = APP_DIR / "assets" / "icon.ico"

@@ -5,4 +5,4 @@ baseDir = fso.GetParentFolderName(WScript.ScriptFullName)
 appPath = baseDir & "\app.py"
 
 shell.CurrentDirectory = baseDir
-shell.Run "pythonw """ & appPath & """", 0, False
+shell.Run "pythonw.exe """ & appPath & """", 1, False
