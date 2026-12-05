@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UU 码率参谋</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <!-- 顶部栏 -->
+    <header class="header">
+      <div class="title-group">
+        <h1>UU 码率参谋</h1>
+        <p>固定超清画质 · 3D 游戏丝滑优先</p>
+      </div>
+      <button class="btn-primary" id="btnScan" type="button">一键体检</button>
+    </header>
+
+    <!-- 卡片一：核心推荐结果 -->
+    <section class="card" aria-label="推荐串流参数">
+      <div class="rec-status-wrap">
+        <div class="rec-status">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">正在准备首次体检...</span>
+        </div>
+        <div class="rec-reason" id="statusReason">点击「一键体检」将实测你的真实上传带宽、延迟抖动与丢包率</div>
+      </div>
+
+      <div class="rec-grid">
+        <div class="rec-item">
+          <span class="rec-label">画质档位</span>
+          <div class="rec-value">超清</div>
+          <span class="rec-sub">已锁定</span>
+        </div>
+        <div class="rec-item">
+          <span class="rec-label">推荐自定义码率</span>
+          <div class="rec-value accent">
+            <span id="recBitrate">--</span><span class="rec-unit">Mbps</span>
+          </div>
+          <span class="rec-sub" id="recTraffic">等待实测</span>
+        </div>
+        <div class="rec-item">
+          <span class="rec-label">推荐帧率</span>
+          <div class="rec-value">
+            <span id="recFps">--</span><span class="rec-unit">帧</span>
+          </div>
+          <span class="rec-sub" id="recFpsHint">优先保 60 帧</span>
+        </div>
+      </div>
+
+      <div class="peer-bar">
+        <div class="peer-header">
+          <span>接收端（手机 / 平板）网络环境</span>
+          <button class="btn-text" id="btnCopy" type="button">复制参数</button>
+        </div>
+        <div class="segmented" id="peerSeg" role="radiogroup" aria-label="接收端网络环境">
+          <button type="button" data-peer="lan">同局域网</button>
+          <button type="button" data-peer="wifi" class="active">宿舍 Wi-Fi</button>
+          <button type="button" data-peer="5g">外出 5G</button>
+          <button type="button" data-peer="weak">弱网 / 4G</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 卡片二：网络质量 + 后台盯梢 -->
+    <section class="card" aria-label="本机网络实测与监控">
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <span class="card-title">本机网络实测</span>
+          <span class="card-meta" id="probeNode">待测速</span>
+        </div>
+        <button class="toggle-wrap" id="btnMonitor" type="button" role="switch" aria-checked="false">
+          <span>后台盯梢</span>
+          <span class="switch" id="monitorSwitch"></span>
+        </button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-cell">
+          <span class="metric-name">上传带宽</span>
+          <span class="metric-val" id="mUpload">--</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-name">往返延迟</span>
+          <span class="metric-val" id="mPing">--</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-name">延迟抖动</span>
+          <span class="metric-val" id="mJitter">--</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-name">丢包率</span>
+          <span class="metric-val" id="mLoss">--</span>
+        </div>
+      </div>
+
+      <div class="monitor-pane hidden" id="monitorPane">
+        <div class="monitor-meta">
+          <span id="monitorLabel">实时延迟走势（每 3 秒静默采样）</span>
+          <span id="liveTx">网卡上传：--</span>
+        </div>
+        <div class="sparkline-box">
+          <svg class="sparkline" viewBox="0 0 420 46" preserveAspectRatio="none">
+            <line x1="0" y1="23" x2="420" y2="23" stroke="#EAEEF4" stroke-dasharray="3,3" stroke-width="1" />
+            <polyline id="sparkPath" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="" />
+          </svg>
+          <span class="spark-scale" id="sparkMax"></span>
+        </div>
+        <div class="alert-strip" id="alertStrip"></div>
+      </div>
+    </section>
+
+    <!-- 卡片三：防翻车体检 -->
+    <section class="card" aria-label="系统防翻车体检">
+      <div class="card-header">
+        <div class="card-title-wrap">
+          <span class="card-title">防翻车体检</span>
+          <span class="card-meta" id="nicLabel">检测中...</span>
+        </div>
+        <button class="btn-text" id="btnHealthOnly" type="button">刷新体检</button>
+      </div>
+
+      <div class="check-row">
+        <div class="check-left">
+          <span class="check-title">虚拟内存余量</span>
+          <span class="check-detail" id="cVmem">检测中...</span>
+        </div>
+        <span class="check-right text-muted" id="cVmemState"><span class="dot"></span>--</span>
+      </div>
+
+      <div class="check-row">
+        <div class="check-left">
+          <span class="check-title">显卡显存占用</span>
+          <span class="check-detail" id="cVram">检测中...</span>
+        </div>
+        <span class="check-right text-muted" id="cVramState"><span class="dot"></span>--</span>
+      </div>
+
+      <div class="check-row">
+        <div class="check-left">
+          <span class="check-title">远程串流直连与代理</span>
+          <span class="check-detail" id="cRoute">检测中...</span>
+        </div>
+        <span class="check-right text-muted" id="cRouteState"><span class="dot"></span>--</span>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span id="lastTime">上次体检：未运行</span>
+      <span>F5 快捷体检 · 仅本地测速不上传隐私</span>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
