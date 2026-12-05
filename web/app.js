@@ -4,7 +4,6 @@
   let state = {
     scanning: false,
     monitoring: false,
-    pairOpen: false,
     breakdownOpen: false,
     pairTab: "direct",
     pairUrl: "",
@@ -41,13 +40,18 @@
     $("recTraffic").textContent =
       `稳妥 ${rec.bitrate_min}–${rec.bitrate_max}M · ${rec.speed_mbs} MB/s`;
 
-    // 带宽安全刻度尺
+    // 带宽安全刻度尺（清晰区分本机上限与接收端瓶颈，不造成“只留8%”误解）
     const pct = Math.min(96, Math.max(8, rec.utilization_pct || 50));
     $("gaugeFill").style.width = `${pct}%`;
     $("gaugeMarker").style.left = `${pct}%`;
     const headroom = Math.max(0, 100 - pct);
-    $("gaugeCaption").textContent =
-      `推荐 ${rec.bitrate_mbps}M / 通道上限 ${rec.ceiling_mbps}M（留 ${headroom}% 防抖余量）`;
+    if (rec.bottleneck === "peer_network" && rec.accuracy_mode === "preset") {
+      $("gaugeCaption").textContent =
+        `推荐 ${rec.bitrate_mbps}M / 接收端参考上限 ${rec.ceiling_mbps}M（连右侧平板可测真实上限）`;
+    } else {
+      $("gaugeCaption").textContent =
+        `推荐 ${rec.bitrate_mbps}M / 通道上限 ${rec.ceiling_mbps}M（留 ${headroom}% 防抖余量）`;
+    }
 
     // 透明算式拆解列表
     const list = $("breakdownList");
@@ -63,13 +67,14 @@
     tag.textContent = rec.accuracy_label || (isPaired ? "双端实测" : "单端估算");
     tag.className = `accuracy-tag${isPaired ? " synced" : ""}`;
 
-    const btnPair = $("btnPairToggle");
     $("peerSeg").classList.toggle("dimmed", isPaired);
     if (isPaired) {
-      btnPair.innerHTML = `<span class="dot ok" style="margin-right:5px;vertical-align:1px;"></span>已连平板`;
+      $("pairBadge").innerHTML = `<span class="text-ok">● 已同步</span>`;
+      $("peerModeNote").textContent = "当前以右侧平板实测为准（点下方可切回预设）";
       $("btnClearTablet").classList.remove("hidden");
     } else {
-      btnPair.textContent = "连平板精测";
+      $("pairBadge").textContent = "推荐";
+      $("peerModeNote").textContent = "已连平板时优先以实测为准";
       $("btnClearTablet").classList.add("hidden");
     }
   }
@@ -108,11 +113,11 @@
         $("mBloat").className = `m-val ${bl.cls}`;
       }
       const hz = report.refresh_hz ? ` · ${report.refresh_hz}Hz` : "";
-      $("probeNode").textContent = `电脑 ↔ ${report.device_label || "平板"}${hz} 直测`;
-      $("directSyncHint").innerHTML = `<span class="text-ok">已于 ${report.timestamp} 同步「${report.device_label}」端到端数据</span>`;
+      $("probeNode").textContent = `电脑 ↔ ${report.device_label || "平板"}${hz} 端到端直测`;
+      $("directSyncHint").innerHTML = `<span class="text-ok">已于 ${report.timestamp} 同步「${report.device_label}」端到端实测数据</span>`;
     } else if (report.mode === "paired_remote") {
       $("remoteHint").innerHTML =
-        `<span class="text-ok">已合并平板下载 ${report.download_mbps} Mbps（${report.timestamp}）</span>`;
+        `<span class="text-ok">已合并平板实测下载 ${report.download_mbps} Mbps（${report.timestamp}）</span>`;
     }
   }
 
@@ -138,29 +143,34 @@
     const poly = $("sparkPath");
     const area = $("sparkArea");
     const dot = $("sparkDot");
+    const empty = $("sparkEmpty");
+
     if (!samples || samples.length < 2) {
       poly.setAttribute("points", "");
       area.setAttribute("points", "");
       dot.setAttribute("cx", "-10");
       $("sparkMax").textContent = "";
+      empty.classList.remove("hidden");
       return;
     }
+
+    empty.classList.add("hidden");
     const maxVal = Math.max(45, ...samples.map((v) => v || 0));
-    const padX = 5;
-    const width = 420 - padX * 2;
-    const height = 44;
+    const padX = 6;
+    const width = 480 - padX * 2;
+    const height = 52;
     const step = width / Math.max(1, samples.length - 1);
     const coords = samples.map((val, idx) => {
       const clamped = val == null ? maxVal : val;
       const x = Number((padX + idx * step).toFixed(1));
-      const y = Number((height - (clamped / maxVal) * (height - 8) - 3).toFixed(1));
+      const y = Number((height - (clamped / maxVal) * (height - 10) - 3).toFixed(1));
       return [x, y];
     });
     const pts = coords.map(([x, y]) => `${x},${y}`).join(" ");
     poly.setAttribute("points", pts);
     const first = coords[0];
     const last = coords[coords.length - 1];
-    area.setAttribute("points", `${first[0]},${height + 4} ${pts} ${last[0]},${height + 4}`);
+    area.setAttribute("points", `${first[0]},${height + 6} ${pts} ${last[0]},${height + 6}`);
     dot.setAttribute("cx", String(last[0]));
     dot.setAttribute("cy", String(last[1]));
     $("sparkMax").textContent = `峰值 ${Math.round(Math.max(...samples.filter(Boolean), 0))} ms`;
@@ -211,9 +221,7 @@
         renderRecommendation(res.recommendation);
         $("lastTime").textContent = `平板同步：${res.tablet_report.timestamp}`;
       }
-    } catch {
-      // 静默忽略偶发轮询波动
-    }
+    } catch {}
   }
 
   async function runFullScan() {
@@ -245,7 +253,7 @@
       if (res.metrics && res.metrics.ping_ms != null) {
         state.historyRtt.push(res.metrics.ping_ms);
         if (state.historyRtt.length > 24) state.historyRtt.shift();
-        renderSparkline(state.historyRtt);
+        if (state.monitoring) renderSparkline(state.historyRtt);
       }
       await loadPairInfo();
     } catch (err) {
@@ -316,23 +324,21 @@
     state.monitoring = on;
     $("monitorSwitch").classList.toggle("on", on);
     $("btnMonitor").setAttribute("aria-checked", String(on));
-    $("monitorPane").classList.toggle("hidden", !on);
 
     if (state.monitorTimer) {
       clearInterval(state.monitorTimer);
       state.monitorTimer = null;
     }
     if (on) {
+      $("sparkEmpty").textContent = "正在采集延迟走势...";
       monitorTick();
       state.monitorTimer = setInterval(monitorTick, 3500);
-    }
-  }
-
-  function togglePairDrawer() {
-    state.pairOpen = !state.pairOpen;
-    $("pairDrawer").classList.toggle("hidden", !state.pairOpen);
-    if (state.pairOpen) {
-      loadPairInfo();
+    } else {
+      $("monitorLabel").textContent = "开启右上角「后台盯梢」，每 3.5 秒实时监测机房延迟与上传流量";
+      $("liveTx").textContent = "实时上传：未开启";
+      $("sparkEmpty").textContent = "后台盯梢关闭中 · 打开开关即可查看实时延迟曲线";
+      renderSparkline([]);
+      $("alertStrip").className = "alert-strip";
     }
   }
 
@@ -375,7 +381,7 @@
       state.tabletSeq = res.seq;
       renderRecommendation(res.recommendation);
       $("remoteHint").textContent = "已切回单端预设估算";
-      $("directSyncHint").textContent = "等待平板扫码…";
+      $("directSyncHint").textContent = "等待平板扫码…（如连不上请在防火墙弹窗点允许，或切右侧跨网模式）";
     } catch (err) {
       console.error(err);
     }
@@ -385,7 +391,6 @@
     $("btnScan").addEventListener("click", runFullScan);
     $("btnHealthOnly").addEventListener("click", refreshHealthOnly);
     $("btnMonitor").addEventListener("click", () => setMonitoring(!state.monitoring));
-    $("btnPairToggle").addEventListener("click", togglePairDrawer);
     $("btnBreakdown").addEventListener("click", toggleBreakdown);
     $("btnApplyRemote").addEventListener("click", applyRemoteCode);
     $("btnClearTablet").addEventListener("click", clearTablet);
@@ -408,7 +413,7 @@
       try {
         await navigator.clipboard.writeText(text);
         $("btnCopy").textContent = "已复制";
-        setTimeout(() => { $("btnCopy").textContent = "复制参数"; }, 1400);
+        setTimeout(() => { $("btnCopy").textContent = "复制推荐参数"; }, 1400);
       } catch {
         $("btnCopy").textContent = "复制失败";
       }

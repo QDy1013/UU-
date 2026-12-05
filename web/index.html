@@ -7,8 +7,8 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="app">
-    <!-- 顶栏 -->
+  <main class="shell">
+    <!-- 顶部通栏 -->
     <header class="header">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
@@ -17,251 +17,271 @@
           </svg>
         </div>
         <div class="title-group">
-          <h1>UU 码率参谋</h1>
-          <p>固定超清画质 · 3D 游戏丝滑优先</p>
+          <div class="title-row">
+            <h1>UU 码率参谋</h1>
+            <span class="net-chip" id="nicLabel">检测网络中...</span>
+          </div>
+          <p>固定超清画质 · 3D 游戏丝滑优先 · 桌面与平板双端实测</p>
         </div>
       </div>
-      <button class="btn-primary" id="btnScan" type="button">
-        <svg class="icon-spin" id="scanIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-          <polyline points="21 3 21 9 15 9" />
-        </svg>
-        <span id="scanLabel">一键体检</span>
-      </button>
-    </header>
-
-    <!-- 卡片一：核心推荐结果 + 安全刻度尺 + 双端联动 -->
-    <section class="card" aria-label="推荐串流参数">
-      <div class="top-progress"><div class="top-progress-bar" id="topBar"></div></div>
-
-      <div class="rec-status-wrap">
-        <div class="rec-status-top">
-          <div class="rec-status">
-            <span class="dot" id="statusDot"></span>
-            <span id="statusText">正在准备首次体检...</span>
-          </div>
-          <span class="accuracy-tag" id="accuracyTag">单端估算</span>
-        </div>
-        <div class="rec-reason" id="statusReason">点击「一键体检」或连平板实测端到端管道</div>
-      </div>
-
-      <div class="rec-grid">
-        <div class="rec-item">
-          <span class="rec-label">画质档位</span>
-          <div class="rec-value-quality">
-            <span>超清</span>
-            <svg class="lock-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="已锁定">
-              <rect x="5" y="11" width="14" height="10" rx="2" />
-              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-            </svg>
-          </div>
-          <span class="rec-sub">固定锁定</span>
-        </div>
-
-        <div class="rec-item rec-item-hero">
-          <span class="rec-label">推荐自定义码率</span>
-          <div class="rec-value-hero">
-            <span id="recBitrate">--</span><span class="rec-unit">Mbps</span>
-          </div>
-          <span class="rec-sub" id="recTraffic">等待实测</span>
-        </div>
-
-        <div class="rec-item">
-          <span class="rec-label">推荐帧率</span>
-          <div class="rec-value-fps">
-            <span id="recFps">--</span><span class="rec-unit">帧</span>
-          </div>
-          <span class="rec-sub" id="recFpsHint">60 帧优先</span>
-        </div>
-      </div>
-
-      <!-- 带宽安全刻度尺 + 透明测算依据 -->
-      <div class="gauge-wrap">
-        <div class="gauge-head">
-          <span class="gauge-caption" id="gaugeCaption">带宽安全余量刻度 · 等待实测</span>
-          <button class="btn-text btn-xs" id="btnBreakdown" type="button">测算依据 ▾</button>
-        </div>
-        <div class="gauge-track">
-          <div class="gauge-fill" id="gaugeFill" style="width: 0%"></div>
-          <div class="gauge-marker" id="gaugeMarker" style="left: 0%"></div>
-        </div>
-        <ul class="breakdown-list hidden" id="breakdownList"></ul>
-      </div>
-
-      <!-- 接收端网络预设 + 双端精测入口 -->
-      <div class="peer-bar">
-        <div class="peer-header">
-          <span>接收端（平板 / 手机）网络</span>
-          <div class="peer-actions">
-            <button class="btn-text" id="btnPairToggle" type="button">连平板精测</button>
-            <span class="sep-dot">·</span>
-            <button class="btn-text" id="btnCopy" type="button">复制参数</button>
-          </div>
-        </div>
-        <div class="segmented" id="peerSeg" role="radiogroup" aria-label="接收端网络环境">
-          <button type="button" data-peer="lan">同局域网</button>
-          <button type="button" data-peer="wifi" class="active">宿舍 Wi-Fi</button>
-          <button type="button" data-peer="5g">外出 5G</button>
-          <button type="button" data-peer="weak">弱网 / 4G</button>
-        </div>
-      </div>
-
-      <!-- 双端精测折叠抽屉 -->
-      <div class="pair-drawer hidden" id="pairDrawer">
-        <div class="pair-tabs">
-          <button type="button" class="active" data-tab="direct">同网扫码直测（最准）</button>
-          <button type="button" data-tab="remote">外出 5G 跨网同步</button>
-        </div>
-
-        <div class="pair-panel" id="panelDirect">
-          <div class="qr-row">
-            <div class="qr-box" id="qrBox">生成中...</div>
-            <div class="qr-info">
-              <div class="qr-title">平板浏览器扫码即测（零安装）</div>
-              <div class="qr-desc">实测「电脑 → 平板」端到端带宽、满载排队延迟与刷新率，测完自动同步本窗口。</div>
-              <div class="url-line">
-                <code id="pairUrl">获取中...</code>
-                <button class="btn-text btn-xs" id="btnCopyUrl" type="button">复制</button>
-              </div>
-              <div class="qr-hint" id="directSyncHint">等待平板扫码…（若被防火墙拦截请在弹窗点允许，或切右侧跨网模式）</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="pair-panel hidden" id="panelRemote">
-          <div class="qr-desc" style="margin-bottom:8px;">
-            平板在外网连不上局域网时，直接填平板实测下载 Mbps（如 <code>25</code>），或粘贴跨网测速页口令（如 <code>24.6/32/5.4/0</code>）：
-          </div>
-          <div class="remote-form">
-            <input type="text" id="remoteCodeInput" placeholder="输入下载 Mbps（如 25）或粘贴口令" />
-            <button class="btn-primary btn-sm" id="btnApplyRemote" type="button">合并计算</button>
-          </div>
-          <div class="remote-foot">
-            <span id="remoteHint" class="text-muted">按两头真实测速木桶短板合成</span>
-            <button class="btn-text btn-xs hidden" id="btnClearTablet" type="button">恢复单端估算</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 卡片二：网络实测明细 + 后台盯梢 -->
-    <section class="card" aria-label="网络实测与后台盯梢">
-      <div class="card-header">
-        <div class="card-title-wrap">
-          <span class="card-title">网络实测明细</span>
-          <span class="card-meta" id="probeNode">待测速</span>
-        </div>
-        <button class="toggle-wrap" id="btnMonitor" type="button" role="switch" aria-checked="false">
-          <span>后台盯梢</span>
-          <span class="switch" id="monitorSwitch"></span>
+      <div class="header-actions">
+        <button class="btn-secondary" id="btnCopy" type="button">复制推荐参数</button>
+        <button class="btn-primary" id="btnScan" type="button">
+          <svg class="icon-spin" id="scanIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span id="scanLabel">一键体检</span>
         </button>
       </div>
+    </header>
 
-      <!-- 顶部 3 格：核心吞吐与延迟 -->
-      <div class="metrics-row-3">
-        <div class="m-tile">
-          <span class="m-label" id="lblUpload">电脑上传</span>
-          <span class="m-val" id="mUpload">--</span>
-        </div>
-        <div class="m-tile">
-          <span class="m-label" id="lblPing">空载延迟</span>
-          <span class="m-val" id="mPing">--</span>
-        </div>
-        <div class="m-tile">
-          <span class="m-label">延迟抖动</span>
-          <span class="m-val" id="mJitter">--</span>
-        </div>
-      </div>
-      <!-- 底部 2 格：满载排队膨胀 + 丢包 -->
-      <div class="metrics-row-2">
-        <div class="m-inline">
-          <span class="m-label">满载延迟膨胀</span>
-          <span class="m-val" id="mBloat">--</span>
-        </div>
-        <div class="m-inline">
-          <span class="m-label">丢包率</span>
-          <span class="m-val" id="mLoss">--</span>
-        </div>
+    <!-- 桌面端双栏主体（宽屏左主右辅，窄窗口自动退回单栏） -->
+    <div class="dashboard">
+      <!-- 左侧主栏：核心推荐 + 实时网络监控 -->
+      <div class="col-main">
+        <!-- 卡片一：核心推荐 -->
+        <section class="card" aria-label="推荐串流参数">
+          <div class="top-progress"><div class="top-progress-bar" id="topBar"></div></div>
+
+          <div class="rec-status-wrap">
+            <div class="rec-status-top">
+              <div class="rec-status">
+                <span class="dot" id="statusDot"></span>
+                <span id="statusText">正在准备首次体检...</span>
+              </div>
+              <span class="accuracy-tag" id="accuracyTag">单端估算</span>
+            </div>
+            <div class="rec-reason" id="statusReason">点击「一键体检」或直接用右侧二维码连平板端到端精测</div>
+          </div>
+
+          <div class="rec-grid">
+            <div class="rec-item">
+              <span class="rec-label">画质档位</span>
+              <div class="rec-value-quality">
+                <span>超清</span>
+                <svg class="lock-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="已锁定">
+                  <rect x="5" y="11" width="14" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+              </div>
+              <span class="rec-sub">固定锁定</span>
+            </div>
+
+            <div class="rec-item">
+              <span class="rec-label">推荐自定义码率</span>
+              <div class="rec-value-hero">
+                <span id="recBitrate">--</span><span class="rec-unit">Mbps</span>
+              </div>
+              <span class="rec-sub" id="recTraffic">等待实测</span>
+            </div>
+
+            <div class="rec-item">
+              <span class="rec-label">推荐帧率</span>
+              <div class="rec-value-fps">
+                <span id="recFps">--</span><span class="rec-unit">帧</span>
+              </div>
+              <span class="rec-sub" id="recFpsHint">60 帧优先</span>
+            </div>
+          </div>
+
+          <!-- 带宽安全刻度尺 + 透明测算依据 -->
+          <div class="gauge-wrap">
+            <div class="gauge-head">
+              <span class="gauge-caption" id="gaugeCaption">安全带宽余量刻度 · 等待实测</span>
+              <button class="btn-text btn-xs" id="btnBreakdown" type="button">测算依据 ▾</button>
+            </div>
+            <div class="gauge-track">
+              <div class="gauge-fill" id="gaugeFill" style="width: 0%"></div>
+              <div class="gauge-marker" id="gaugeMarker" style="left: 0%"></div>
+            </div>
+            <ul class="breakdown-list hidden" id="breakdownList"></ul>
+          </div>
+
+          <!-- 接收端网络快捷预设 -->
+          <div class="peer-bar">
+            <div class="peer-header">
+              <span>接收端预设（未连平板时使用）</span>
+              <span class="peer-hint-right" id="peerModeNote">已连平板时优先以实测为准</span>
+            </div>
+            <div class="segmented" id="peerSeg" role="radiogroup" aria-label="接收端网络环境">
+              <button type="button" data-peer="lan">同局域网</button>
+              <button type="button" data-peer="wifi" class="active">宿舍 Wi-Fi</button>
+              <button type="button" data-peer="5g">外出 5G</button>
+              <button type="button" data-peer="weak">弱网 / 4G</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 卡片二：网络实测明细 + 后台盯梢 -->
+        <section class="card card-grow" aria-label="网络实测与后台盯梢">
+          <div class="card-header">
+            <div class="card-title-wrap">
+              <span class="card-title">网络实测明细</span>
+              <span class="card-meta" id="probeNode">待测速</span>
+            </div>
+            <button class="toggle-wrap" id="btnMonitor" type="button" role="switch" aria-checked="false">
+              <span>后台盯梢</span>
+              <span class="switch" id="monitorSwitch"></span>
+            </button>
+          </div>
+
+          <div class="metrics-row-3">
+            <div class="m-tile">
+              <span class="m-label" id="lblUpload">电脑上传</span>
+              <span class="m-val" id="mUpload">--</span>
+            </div>
+            <div class="m-tile">
+              <span class="m-label" id="lblPing">空载延迟</span>
+              <span class="m-val" id="mPing">--</span>
+            </div>
+            <div class="m-tile">
+              <span class="m-label">延迟抖动</span>
+              <span class="m-val" id="mJitter">--</span>
+            </div>
+          </div>
+          <div class="metrics-row-2">
+            <div class="m-inline">
+              <span class="m-label">满载延迟膨胀</span>
+              <span class="m-val" id="mBloat">--</span>
+            </div>
+            <div class="m-inline">
+              <span class="m-label">丢包率</span>
+              <span class="m-val" id="mLoss">--</span>
+            </div>
+          </div>
+
+          <div class="monitor-pane" id="monitorPane">
+            <div class="monitor-meta">
+              <span id="monitorLabel">开启右上角「后台盯梢」，每 3.5 秒实时监测机房延迟与上传流量</span>
+              <span id="liveTx">实时上传：未开启</span>
+            </div>
+            <div class="sparkline-box" id="sparkBox">
+              <svg class="sparkline" viewBox="0 0 480 58" preserveAspectRatio="none">
+                <line x1="0" y1="29" x2="480" y2="29" stroke="#E8EDF4" stroke-dasharray="3,3" stroke-width="1" />
+                <polygon id="sparkArea" fill="#2563EB" fill-opacity="0.06" points="" />
+                <polyline id="sparkPath" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="" />
+                <circle id="sparkDot" cx="-10" cy="-10" r="3.2" fill="#2563EB" />
+              </svg>
+              <span class="spark-scale" id="sparkMax"></span>
+              <div class="spark-empty" id="sparkEmpty">后台盯梢关闭中 · 打开开关即可查看实时延迟曲线</div>
+            </div>
+            <div class="alert-strip" id="alertStrip"></div>
+          </div>
+        </section>
       </div>
 
-      <div class="monitor-pane hidden" id="monitorPane">
-        <div class="monitor-meta">
-          <span id="monitorLabel">实时机房延迟走势（每 3.5 秒采样）</span>
-          <span id="liveTx">网卡上传：--</span>
-        </div>
-        <div class="sparkline-box">
-          <svg class="sparkline" viewBox="0 0 420 50" preserveAspectRatio="none">
-            <line x1="0" y1="25" x2="420" y2="25" stroke="#E8EDF4" stroke-dasharray="3,3" stroke-width="1" />
-            <polygon id="sparkArea" fill="#2563EB" fill-opacity="0.06" points="" />
-            <polyline id="sparkPath" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="" />
-            <circle id="sparkDot" cx="-10" cy="-10" r="3" fill="#2563EB" />
-          </svg>
-          <span class="spark-scale" id="sparkMax"></span>
-        </div>
-        <div class="alert-strip" id="alertStrip"></div>
-      </div>
-    </section>
+      <!-- 右侧辅栏：平板双端精测（扫码常驻外显！） + 防翻车体检 -->
+      <div class="col-side">
+        <!-- 卡片三：平板双端精测（常驻可见，零寻找成本） -->
+        <section class="card" aria-label="平板双端精测">
+          <div class="card-header">
+            <div class="card-title-wrap">
+              <span class="card-title">平板双端精测</span>
+              <span class="pair-badge" id="pairBadge">推荐</span>
+            </div>
+            <button class="btn-text btn-xs hidden" id="btnClearTablet" type="button">恢复单端估算</button>
+          </div>
 
-    <!-- 卡片三：防翻车体检 -->
-    <section class="card" aria-label="系统防翻车体检">
-      <div class="card-header">
-        <div class="card-title-wrap">
-          <span class="card-title">防翻车体检</span>
-          <span class="card-meta" id="nicLabel">检测中...</span>
-        </div>
-        <button class="btn-text btn-xs" id="btnHealthOnly" type="button">刷新体检</button>
-      </div>
+          <div class="pair-body">
+            <div class="pair-tabs">
+              <button type="button" class="active" data-tab="direct">同网扫码直测（最准）</button>
+              <button type="button" data-tab="remote">外出 5G 跨网同步</button>
+            </div>
 
-      <div class="check-row">
-        <div class="check-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="4" y="4" width="16" height="16" rx="2" />
-            <rect x="9" y="9" width="6" height="6" />
-            <line x1="9" y1="1" x2="9" y2="4" /><line x1="15" y1="1" x2="15" y2="4" />
-            <line x1="9" y1="20" x2="9" y2="23" /><line x1="15" y1="20" x2="15" y2="23" />
-          </svg>
-        </div>
-        <div class="check-left">
-          <span class="check-title">虚拟内存余量</span>
-          <span class="check-detail" id="cVmem">检测中...</span>
-        </div>
-        <span class="check-right text-muted" id="cVmemState"><span class="dot"></span>--</span>
-      </div>
+            <!-- 同校/同网扫码直测 -->
+            <div class="pair-panel" id="panelDirect">
+              <div class="qr-row">
+                <div class="qr-box" id="qrBox">生成中...</div>
+                <div class="qr-info">
+                  <div class="qr-title">平板浏览器扫码即测</div>
+                  <div class="qr-desc">不用装 App，直接实测「电脑 → 平板」真实带宽、满载延迟与屏幕刷新率，测完自动同步。</div>
+                  <div class="url-line">
+                    <code id="pairUrl">获取本机地址中...</code>
+                    <button class="btn-text btn-xs" id="btnCopyUrl" type="button">复制</button>
+                  </div>
+                </div>
+              </div>
+              <div class="qr-status" id="directSyncHint">等待平板扫码…（如连不上请在防火墙弹窗点允许，或切右侧跨网模式）</div>
+            </div>
 
-      <div class="check-row">
-        <div class="check-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="6" width="20" height="12" rx="2" />
-            <circle cx="9" cy="12" r="2.5" />
-            <circle cx="16" cy="12" r="2.5" />
-          </svg>
-        </div>
-        <div class="check-left">
-          <span class="check-title">显卡显存占用</span>
-          <span class="check-detail" id="cVram">检测中...</span>
-        </div>
-        <span class="check-right text-muted" id="cVramState"><span class="dot"></span>--</span>
-      </div>
+            <!-- 外出 5G / 异地跨网口令同步 -->
+            <div class="pair-panel hidden" id="panelRemote">
+              <div class="qr-desc" style="margin-bottom:9px;">
+                外出用 5G 连不上内网 IP 时：在平板测速后直接填下载 Mbps（如 <code>25</code>），或粘贴跨网测速页口令（如 <code>24.6/32/5.4/0</code>）：
+              </div>
+              <div class="remote-form">
+                <input type="text" id="remoteCodeInput" placeholder="输入下载 Mbps（如 25）或粘贴口令" />
+                <button class="btn-primary btn-sm" id="btnApplyRemote" type="button">合并计算</button>
+              </div>
+              <div class="qr-status" id="remoteHint">双端分别实测后，按两头真实短板精准合成</div>
+            </div>
+          </div>
+        </section>
 
-      <div class="check-row">
-        <div class="check-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3.6 9h16.8M3.6 15h16.8" />
-            <path d="M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18" />
-          </svg>
-        </div>
-        <div class="check-left">
-          <span class="check-title">远程串流直连与代理</span>
-          <span class="check-detail" id="cRoute">检测中...</span>
-        </div>
-        <span class="check-right text-muted" id="cRouteState"><span class="dot"></span>--</span>
+        <!-- 卡片四：防翻车系统体检 -->
+        <section class="card card-grow" aria-label="系统防翻车体检">
+          <div class="card-header">
+            <div class="card-title-wrap">
+              <span class="card-title">防翻车体检</span>
+            </div>
+            <button class="btn-text btn-xs" id="btnHealthOnly" type="button">刷新体检</button>
+          </div>
+
+          <div class="check-list">
+            <div class="check-row">
+              <div class="check-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="4" width="16" height="16" rx="2" />
+                  <rect x="9" y="9" width="6" height="6" />
+                  <line x1="9" y1="1" x2="9" y2="4" /><line x1="15" y1="1" x2="15" y2="4" />
+                  <line x1="9" y1="20" x2="9" y2="23" /><line x1="15" y1="20" x2="15" y2="23" />
+                </svg>
+              </div>
+              <div class="check-left">
+                <span class="check-title">虚拟内存余量</span>
+                <span class="check-detail" id="cVmem">检测中...</span>
+              </div>
+              <span class="check-right text-muted" id="cVmemState"><span class="dot"></span>--</span>
+            </div>
+
+            <div class="check-row">
+              <div class="check-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2" />
+                  <circle cx="9" cy="12" r="2.5" />
+                  <circle cx="16" cy="12" r="2.5" />
+                </svg>
+              </div>
+              <div class="check-left">
+                <span class="check-title">显卡显存占用</span>
+                <span class="check-detail" id="cVram">检测中...</span>
+              </div>
+              <span class="check-right text-muted" id="cVramState"><span class="dot"></span>--</span>
+            </div>
+
+            <div class="check-row">
+              <div class="check-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3.6 9h16.8M3.6 15h16.8" />
+                  <path d="M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18" />
+                </svg>
+              </div>
+              <div class="check-left">
+                <span class="check-title">远程串流直连与代理</span>
+                <span class="check-detail" id="cRoute">检测中...</span>
+              </div>
+              <span class="check-right text-muted" id="cRouteState"><span class="dot"></span>--</span>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
 
     <footer class="footer">
       <span id="lastTime">上次体检：未运行</span>
-      <span>F5 快捷体检 · 本地实测零隐私上传</span>
+      <span>F5 快捷体检 · 本地实测零隐私上传 · 支持宽屏桌面与缩放</span>
     </footer>
   </main>
 
