@@ -194,15 +194,15 @@
               <div class="qr-row">
                 <div class="qr-box" id="qrBox">生成中...</div>
                 <div class="qr-info">
-                  <div class="qr-title">平板浏览器扫码即测</div>
-                  <div class="qr-desc">不用装 App，直接实测「电脑 → 平板」真实带宽、满载延迟与屏幕刷新率，测完自动同步。</div>
+                  <div class="qr-title">同网端到端直测（零安装）</div>
+                  <div class="qr-desc">用平板正在远控时，直接点下方「复制」借远程剪切板切回平板浏览器粘贴打开（旁边有手机也可直接扫码）。</div>
                   <div class="url-line">
                     <code id="pairUrl">获取本机地址中...</code>
-                    <button class="btn-text btn-xs" id="btnCopyUrl" type="button">复制</button>
+                    <button class="btn-text btn-xs" id="btnCopyUrl" type="button">复制网址</button>
                   </div>
                 </div>
               </div>
-              <div class="qr-status" id="directSyncHint">等待平板扫码…（如连不上请在防火墙弹窗点允许，或切右侧跨网模式）</div>
+              <div class="qr-status" id="directSyncHint">等待平板打开测速…（连不上请检查防火墙放行，或切右侧跨网模式）</div>
             </div>
 
             <!-- 外出 5G / 异地跨网口令同步 -->
@@ -210,8 +210,12 @@
               <div class="qr-row" style="margin-bottom:10px;">
                 <div class="qr-box qr-box-sm" id="remoteQrBox">生成中...</div>
                 <div class="qr-info">
-                  <div class="qr-title">外出 5G 扫码测平板真网速</div>
-                  <div class="qr-desc">平板扫码测完点「复制口令」，贴入下方即可合并两头真网速（也可直接填下载 Mbps）。</div>
+                  <div class="qr-title">外出 5G 测平板真网速</div>
+                  <div class="qr-desc">点右侧复制后切去平板浏览器打开（建议加主屏幕书签），测完复制口令贴回下方即可：</div>
+                  <div class="url-line">
+                    <code id="remoteUrlText">.../UU-/tablet.html</code>
+                    <button class="btn-text btn-xs" id="btnCopyRemoteUrl" type="button">复制网址</button>
+                  </div>
                 </div>
               </div>
               <div class="remote-form">

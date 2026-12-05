@@ -7,6 +7,7 @@
     breakdownOpen: false,
     pairTab: "direct",
     pairUrl: "",
+    remoteUrl: "",
     tabletSeq: 0,
     peerProfile: localStorage.getItem("uu_advisor_peer") || "wifi",
     lastRec: null,
@@ -203,6 +204,10 @@
       } else {
         $("pairUrl").textContent = "未获取到局域网 IP";
         $("qrBox").textContent = "请检查联网";
+      }
+      if (info.remote_url) {
+        state.remoteUrl = info.remote_url;
+        $("remoteUrlText").textContent = info.remote_url.replace(/^https?:\/\//, "");
       }
       if (info.remote_qr_svg) {
         $("remoteQrBox").innerHTML = info.remote_qr_svg;
@@ -427,7 +432,16 @@
       try {
         await navigator.clipboard.writeText(state.pairUrl);
         $("btnCopyUrl").textContent = "已复制";
-        setTimeout(() => { $("btnCopyUrl").textContent = "复制"; }, 1400);
+        setTimeout(() => { $("btnCopyUrl").textContent = "复制网址"; }, 1400);
+      } catch {}
+    });
+
+    $("btnCopyRemoteUrl").addEventListener("click", async () => {
+      if (!state.remoteUrl) return;
+      try {
+        await navigator.clipboard.writeText(state.remoteUrl);
+        $("btnCopyRemoteUrl").textContent = "已复制";
+        setTimeout(() => { $("btnCopyRemoteUrl").textContent = "复制网址"; }, 1400);
       } catch {}
     });
 
