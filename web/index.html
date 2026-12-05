@@ -207,8 +207,12 @@
 
             <!-- 外出 5G / 异地跨网口令同步 -->
             <div class="pair-panel hidden" id="panelRemote">
-              <div class="qr-desc" style="margin-bottom:9px;">
-                外出用 5G 连不上内网 IP 时：在平板测速后直接填下载 Mbps（如 <code>25</code>），或粘贴跨网测速页口令（如 <code>24.6/32/5.4/0</code>）：
+              <div class="qr-row" style="margin-bottom:10px;">
+                <div class="qr-box qr-box-sm" id="remoteQrBox">生成中...</div>
+                <div class="qr-info">
+                  <div class="qr-title">外出 5G 扫码测平板真网速</div>
+                  <div class="qr-desc">平板扫码测完点「复制口令」，贴入下方即可合并两头真网速（也可直接填下载 Mbps）。</div>
+                </div>
               </div>
               <div class="remote-form">
                 <input type="text" id="remoteCodeInput" placeholder="输入下载 Mbps（如 25）或粘贴口令" />

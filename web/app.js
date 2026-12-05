@@ -204,6 +204,9 @@
         $("pairUrl").textContent = "未获取到局域网 IP";
         $("qrBox").textContent = "请检查联网";
       }
+      if (info.remote_qr_svg) {
+        $("remoteQrBox").innerHTML = info.remote_qr_svg;
+      }
       if (info.tablet_report) {
         renderTabletReport(info.tablet_report);
       }

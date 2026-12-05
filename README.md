@@ -37,8 +37,8 @@
 
 ### 运行方式
 ```bash
-git clone https://github.com/<你的用户名>/uu-stream-advisor.git
-cd uu-stream-advisor
+git clone https://github.com/QDy1013/UU-.git
+cd UU-
 
 # 方式一：双击 launch.bat（首次自动通过清华镜像安装依赖并启动）
 # 方式二：手动安装依赖后运行
@@ -48,8 +48,10 @@ python app.py
 
 日常使用直接双击 **`launch.pyw`** 或 **`launch.vbs`** 即可无黑框启动。
 
-### 跨外网平板测速页（可选）
-在 GitHub 仓库的 **Settings → Pages** 中将 Source 设为 `main` 分支的 `/docs` 目录，即可免费获得一个永久在线的跨网平板测速页 `https://<你的用户名>.github.io/uu-stream-advisor/tablet.html`。
+### 跨外网平板测速页（GitHub Pages）
+在 GitHub 仓库的 **Settings → Pages** 中将 Source 设为 `main` 分支的 `/docs` 目录后，即可通过永久网址访问外出跨网平板测速页：
+
+`https://qdy1013.github.io/UU-/tablet.html`
 
 ---
 

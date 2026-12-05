@@ -131,17 +131,22 @@ class StreamAdvisorApi:
             "tablet_report": self._tablet_report,
         }
 
+    PUBLIC_TABLET_TEST_URL = "https://qdy1013.github.io/UU-/tablet.html"
+
     def get_pair_info(self) -> Dict[str, object]:
-        """返回供平板扫码直连的本机地址、SVG 二维码以及当前同步状态。"""
+        """返回供平板扫码直连的本机地址、SVG 二维码以及外出跨网测速页二维码。"""
         if self._last_health is None:
             self._last_health = collect_system_health()
         primary_ip = (self._last_health or {}).get("route", {}).get("primary_ip")
         port = self._pair_server.port
         url = f"http://{primary_ip}:{port}" if (primary_ip and port) else ""
         qr_svg = generate_qr_svg(url) if url else ""
+        remote_qr_svg = generate_qr_svg(self.PUBLIC_TABLET_TEST_URL)
         return {
             "url": url,
             "qr_svg": qr_svg,
+            "remote_url": self.PUBLIC_TABLET_TEST_URL,
+            "remote_qr_svg": remote_qr_svg,
             "port": port,
             "tablet_report": self._tablet_report,
             "seq": self._tablet_report_seq,
