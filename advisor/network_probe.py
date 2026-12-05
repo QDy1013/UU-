@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import socket
+import ssl
 import statistics
 import threading
 import time
@@ -47,11 +49,79 @@ def _make_session() -> requests.Session:
     return s
 
 
-def measure_rtt_jitter_loss(samples_per_host: int = 6, timeout: float = 1.6) -> Dict[str, object]:
-    """向国内可达节点发送 Keep-Alive 探针，测真实往返延迟、抖动与丢包率。
+def _measure_uu_peer_tls_rtt(
+    remote_peers: List[str],
+    primary_ip: Optional[str] = None,
+    samples: int = 5,
+    timeout: float = 1.6,
+) -> Optional[Dict[str, object]]:
+    """直连当前远程串流正在使用的真实机房 IP（443 端口），通过 TLS 握手测真实跨省 RTT/抖动/丢包。"""
+    if not remote_peers:
+        return None
+    ctx = ssl._create_unverified_context()
 
-    注意：仅对预热建连成功的可达节点计算丢包率，避免单个域名临时不可达导致丢包率虚高。
-    """
+    for ip in remote_peers[:2]:
+        # 先预热验证该 IP 443 端口支持 TLS 握手
+        try:
+            kwargs = {"timeout": timeout}
+            if primary_ip:
+                kwargs["source_address"] = (primary_ip, 0)
+            raw = socket.create_connection((ip, 443), **kwargs)
+            tls = ctx.wrap_socket(raw, server_hostname=ip)
+            tls.close()
+        except Exception:
+            continue
+
+        rtts: List[float] = []
+        failed = 0
+        for _ in range(samples):
+            try:
+                kwargs = {"timeout": timeout}
+                if primary_ip:
+                    kwargs["source_address"] = (primary_ip, 0)
+                raw = socket.create_connection((ip, 443), **kwargs)
+                t0 = time.perf_counter()
+                tls = ctx.wrap_socket(raw, server_hostname=ip)
+                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                ver = tls.version() or ""
+                tls.close()
+                # TLS 1.3 握手为 1-RTT，TLS 1.2 为 2-RTT，按协议精准换算单次往返延迟
+                divisor = 1.0 if ver == "TLSv1.3" else 2.0
+                rtts.append(elapsed_ms / divisor)
+            except Exception:
+                failed += 1
+            time.sleep(0.06)
+
+        if rtts:
+            ping_ms = round(statistics.median(rtts), 1)
+            if len(rtts) >= 2:
+                diffs = [abs(rtts[i] - rtts[i - 1]) for i in range(1, len(rtts))]
+                jitter_ms = round(sum(diffs) / len(diffs), 1)
+            else:
+                jitter_ms = 0.0
+            loss_pct = round((failed / samples) * 100.0, 1)
+            return {
+                "ping_ms": ping_ms,
+                "jitter_ms": jitter_ms,
+                "loss_pct": loss_pct,
+                "reachable": [f"远程机房 {ip}"],
+                "rtt_source": f"直测远程机房 ({ip})",
+            }
+    return None
+
+
+def measure_rtt_jitter_loss(
+    samples_per_host: int = 6,
+    timeout: float = 1.6,
+    remote_peers: Optional[List[str]] = None,
+    primary_ip: Optional[str] = None,
+) -> Dict[str, object]:
+    """优先直测当前远程串流真实机房 RTT；未连远程或不可达时回退国内高可用 204 节点。"""
+    if remote_peers:
+        uu_res = _measure_uu_peer_tls_rtt(remote_peers, primary_ip=primary_ip, samples=5, timeout=timeout)
+        if uu_res is not None:
+            return uu_res
+
     all_rtts: List[float] = []
     per_host_jitters: List[float] = []
     sent = 0
@@ -60,7 +130,6 @@ def measure_rtt_jitter_loss(samples_per_host: int = 6, timeout: float = 1.6) -> 
 
     def probe_host(name: str, url: str) -> Tuple[List[float], int, int, str]:
         s = _make_session()
-        # 预热建连 2 次，过滤掉首次 DNS/TCP 建连耗时；若建连失败则视为该节点不可用而非丢包
         try:
             r0 = s.get(url, timeout=timeout)
             if r0.status_code >= 500:
@@ -117,6 +186,7 @@ def measure_rtt_jitter_loss(samples_per_host: int = 6, timeout: float = 1.6) -> 
             "jitter_ms": None,
             "loss_pct": 100.0,
             "reachable": [],
+            "rtt_source": "网络不可达",
         }
 
     ping_ms = round(statistics.median(all_rtts), 1)
@@ -128,6 +198,7 @@ def measure_rtt_jitter_loss(samples_per_host: int = 6, timeout: float = 1.6) -> 
         "jitter_ms": jitter_ms,
         "loss_pct": loss_pct,
         "reachable": reachable_hosts,
+        "rtt_source": "国内基准节点",
     }
 
 

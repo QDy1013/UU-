@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UU 码率参谋 · 平板端到端实测</title>
+  <style>
+    :root {
+      --bg: #F5F6F8;
+      --card: #FFFFFF;
+      --border: #E8EBEF;
+      --divider: #F0F2F5;
+      --text-primary: #1A1D23;
+      --text-secondary: #5E6570;
+      --text-muted: #8C939D;
+      --accent: #2563EB;
+      --accent-hover: #1D4ED8;
+      --ok: #16A34A;
+      --warn: #D97706;
+      --danger: #DC2626;
+      --font: "PingFang SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.45;
+      padding: 20px 16px 32px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 2px 4px;
+    }
+    .header h1 { font-size: 18px; font-weight: 600; }
+    .header p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: var(--font);
+      width: 100%;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.65; cursor: wait; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .status-bar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+      background: var(--text-muted);
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.danger { background: var(--danger); }
+    .rec-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.3fr 1fr;
+      padding: 18px 8px;
+      text-align: center;
+      border-bottom: 1px solid var(--divider);
+    }
+    .rec-item { position: relative; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+    .rec-item + .rec-item::before {
+      content: ""; position: absolute; left: 0; top: 12%; bottom: 12%; width: 1px; background: var(--divider);
+    }
+    .rec-label { font-size: 12px; color: var(--text-muted); }
+    .rec-val { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .rec-val.accent { color: var(--accent); }
+    .rec-unit { font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+    .rec-sub { font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .reason {
+      padding: 10px 16px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: #FAFBFD;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .cell {
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--divider);
+    }
+    .cell:nth-child(odd) { border-right: 1px solid var(--divider); }
+    .cell:nth-last-child(-n+2) { border-bottom: none; }
+    .cell-name { font-size: 12.5px; color: var(--text-secondary); }
+    .cell-val { font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .progress-wrap {
+      height: 3px;
+      background: #EAEFF6;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+    .foot {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>UU 码率参谋 · 平板直测</h1>
+        <p>实测「电脑 → 当前平板」真实传输通道（固定超清）</p>
+      </div>
+    </div>
+
+    <button class="btn" id="btnStart" type="button">开始双端端到端实测（约 4 秒）</button>
+
+    <div class="card">
+      <div class="progress-wrap"><div class="progress-bar" id="bar"></div></div>
+      <div class="status-bar">
+        <span class="dot ok" id="dot"></span>
+        <span id="statusText">已连上电脑端，点上方按钮开始实测</span>
+      </div>
+      <div class="rec-grid">
+        <div class="rec-item">
+          <span class="rec-label">画质档位</span>
+          <div class="rec-val">超清</div>
+          <span class="rec-sub">已锁定</span>
+        </div>
+        <div class="rec-item">
+          <span class="rec-label">最佳码率</span>
+          <div class="rec-val accent"><span id="recB">--</span><span class="rec-unit">Mbps</span></div>
+          <span class="rec-sub" id="recRange">等待实测</span>
+        </div>
+        <div class="rec-item">
+          <span class="rec-label">最佳帧率</span>
+          <div class="rec-val"><span id="recF">--</span><span class="rec-unit">帧</span></div>
+          <span class="rec-sub" id="recFHint">60 帧优先</span>
+        </div>
+      </div>
+      <div class="reason" id="reason">
+        测速完成后，结果会自动同步回电脑端的「UU 码率参谋」窗口。
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="metrics">
+        <div class="cell">
+          <span class="cell-name">端到端真带宽</span>
+          <span class="cell-val" id="mSpeed">--</span>
+        </div>
+        <div class="cell">
+          <span class="cell-name">端到端延迟</span>
+          <span class="cell-val" id="mPing">--</span>
+        </div>
+        <div class="cell">
+          <span class="cell-name">端到端抖动</span>
+          <span class="cell-val" id="mJitter">--</span>
+        </div>
+        <div class="cell">
+          <span class="cell-name">丢包率</span>
+          <span class="cell-val" id="mLoss">--</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot" id="footInfo">已与被控电脑建立局域网 / 校园网直连</div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function detectDeviceLabel() {
+      const ua = navigator.userAgent;
+      if (/iPad/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "iPad 平板";
+      if (/HarmonyOS|HUAWEI/i.test(ua)) return "华为平板";
+      if (/Android/i.test(ua)) return "安卓平板/手机";
+      if (/iPhone/i.test(ua)) return "iPhone";
+      return "远程浏览器";
+    }
+
+    async function measureDirectRtt() {
+      // 预热 2 次
+      for (let i = 0; i < 2; i++) {
+        try { await fetch(`/api/ping?w=${i}&t=${Date.now()}`, { cache: "no-store" }); } catch {}
+      }
+      const rtts = [];
+      const total = 12;
+      let failed = 0;
+      for (let i = 0; i < total; i++) {
+        const t0 = performance.now();
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 1800);
+          const res = await fetch(`/api/ping?i=${i}&t=${Date.now()}`, { cache: "no-store", signal: ctrl.signal });
+          clearTimeout(tid);
+          if (res.ok) rtts.push(performance.now() - t0);
+          else failed++;
+        } catch {
+          failed++;
+        }
+        $("bar").style.width = `${Math.round(((i + 1) / total) * 32)}%`;
+      }
+      if (!rtts.length) return { ping: null, jitter: null, loss: 100.0 };
+      const sorted = [...rtts].sort((a, b) => a - b);
+      const ping = sorted[Math.floor(sorted.length / 2)];
+      let diffSum = 0;
+      for (let i = 1; i < rtts.length; i++) diffSum += Math.abs(rtts[i] - rtts[i - 1]);
+      const jitter = rtts.length > 1 ? diffSum / (rtts.length - 1) : 0;
+      const loss = (failed / total) * 100;
+      return { ping, jitter, loss };
+    }
+
+    async function measureDirectThroughput() {
+      const warmupMs = 450;
+      const measureMs = 2500;
+      const totalMs = warmupMs + measureMs;
+      const start = performance.now();
+      let measuredBytes = 0;
+
+      const runStream = async (idx) => {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), totalMs + 800);
+        try {
+          const res = await fetch(`/api/stream?seconds=${(totalMs / 1000).toFixed(1)}&s=${idx}&t=${Date.now()}`, {
+            cache: "no-store",
+            signal: ctrl.signal,
+          });
+          const reader = res.body.getReader();
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const elapsed = performance.now() - start;
+            if (elapsed >= warmupMs && elapsed <= totalMs) {
+              measuredBytes += value.byteLength;
+              const pct = 32 + Math.min(62, Math.round(((elapsed - warmupMs) / measureMs) * 62));
+              $("bar").style.width = `${pct}%`;
+              const sec = Math.max(0.15, (elapsed - warmupMs) / 1000);
+              const liveMbps = (measuredBytes * 8) / sec / 1e6;
+              $("mSpeed").textContent = `${liveMbps.toFixed(1)} Mbps`;
+            }
+            if (elapsed > totalMs) {
+              ctrl.abort();
+              break;
+            }
+          }
+        } catch {
+          // 到达定时主动 abort 属于正常结束
+        } finally {
+          clearTimeout(tid);
+        }
+      };
+
+      await Promise.all([runStream(1), runStream(2)]);
+      const actualSec = Math.max(0.5, Math.min(measureMs, performance.now() - start - warmupMs) / 1000);
+      return Number(((measuredBytes * 8) / actualSec / 1e6).toFixed(1));
+    }
+
+    async function startTest() {
+      const btn = $("btnStart");
+      btn.disabled = true;
+      btn.textContent = "正在双端实测中...";
+      $("bar").style.width = "4%";
+      $("dot").className = "dot warn";
+      $("statusText").textContent = "第 1/2 步：正在测「电脑 ↔ 平板」端到端延迟与抖动...";
+
+      try {
+        const rttRes = await measureDirectRtt();
+        if (rttRes.ping != null) {
+          $("mPing").textContent = `${Math.round(rttRes.ping)} ms`;
+          $("mJitter").textContent = `${rttRes.jitter.toFixed(1)} ms`;
+          $("mLoss").textContent = `${rttRes.loss.toFixed(1)}%`;
+        }
+
+        $("statusText").textContent = "第 2/2 步：正在测「电脑 → 平板」真实视频流传输带宽...";
+        const mbps = await measureDirectThroughput();
+        $("mSpeed").textContent = `${mbps.toFixed(1)} Mbps`;
+        $("bar").style.width = "98%";
+
+        $("statusText").textContent = "正在汇总两头数据并同步到电脑...";
+        const resp = await fetch("/api/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "direct",
+            throughput_mbps: mbps,
+            rtt_ms: rttRes.ping != null ? Number(rttRes.ping.toFixed(1)) : null,
+            jitter_ms: rttRes.jitter != null ? Number(rttRes.jitter.toFixed(1)) : null,
+            loss_pct: Number(rttRes.loss.toFixed(1)),
+            device_label: detectDeviceLabel(),
+          }),
+        });
+        const data = await resp.json();
+        const rec = data.recommendation;
+        $("bar").style.width = "100%";
+
+        if (rec) {
+          $("dot").className = `dot ${rec.level}`;
+          $("statusText").textContent = rec.summary;
+          $("recB").textContent = rec.bitrate_mbps;
+          $("recF").textContent = rec.fps;
+          $("recFHint").textContent = rec.fps_hint;
+          $("recRange").textContent = `稳妥 ${rec.bitrate_min}–${rec.bitrate_max}M · ${rec.speed_mbs} MB/s`;
+          $("reason").textContent = `${rec.reason}（已自动同步到电脑端窗口）`;
+        }
+      } catch (e) {
+        $("dot").className = "dot danger";
+        $("statusText").textContent = "测速失败，请确认平板与电脑网络畅通后重试";
+        $("reason").textContent = String(e);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "重新进行双端实测";
+      }
+    }
+
+    $("btnStart").addEventListener("click", startTest);
+  </script>
+</body>
+</html>

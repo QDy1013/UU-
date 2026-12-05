@@ -17,14 +17,17 @@
       <button class="btn-primary" id="btnScan" type="button">一键体检</button>
     </header>
 
-    <!-- 卡片一：核心推荐结果 -->
+    <!-- 卡片一：核心推荐结果 + 双端联动 -->
     <section class="card" aria-label="推荐串流参数">
       <div class="rec-status-wrap">
-        <div class="rec-status">
-          <span class="dot" id="statusDot"></span>
-          <span id="statusText">正在准备首次体检...</span>
+        <div class="rec-status-top">
+          <div class="rec-status">
+            <span class="dot" id="statusDot"></span>
+            <span id="statusText">正在准备首次体检...</span>
+          </div>
+          <span class="accuracy-tag" id="accuracyTag">单端估算</span>
         </div>
-        <div class="rec-reason" id="statusReason">点击「一键体检」将实测你的真实上传带宽、延迟抖动与丢包率</div>
+        <div class="rec-reason" id="statusReason">点击「一键体检」或连接平板进行双端端到端实测</div>
       </div>
 
       <div class="rec-grid">
@@ -51,8 +54,12 @@
 
       <div class="peer-bar">
         <div class="peer-header">
-          <span>接收端（手机 / 平板）网络环境</span>
-          <button class="btn-text" id="btnCopy" type="button">复制参数</button>
+          <span>接收端（平板 / 手机）网络</span>
+          <div class="peer-actions">
+            <button class="btn-text" id="btnPairToggle" type="button">连平板精测</button>
+            <span class="sep-dot">·</span>
+            <button class="btn-text" id="btnCopy" type="button">复制参数</button>
+          </div>
         </div>
         <div class="segmented" id="peerSeg" role="radiogroup" aria-label="接收端网络环境">
           <button type="button" data-peer="lan">同局域网</button>
@@ -61,13 +68,52 @@
           <button type="button" data-peer="weak">弱网 / 4G</button>
         </div>
       </div>
+
+      <!-- 双端精测折叠面板 -->
+      <div class="pair-drawer hidden" id="pairDrawer">
+        <div class="pair-tabs">
+          <button type="button" class="active" data-tab="direct">同网扫码直测（最准）</button>
+          <button type="button" data-tab="remote">外出 5G 跨网同步</button>
+        </div>
+
+        <!-- Tab 1：同校 / 同 Wi-Fi 扫码直连 -->
+        <div class="pair-panel" id="panelDirect">
+          <div class="qr-row">
+            <div class="qr-box" id="qrBox">加载二维码...</div>
+            <div class="qr-info">
+              <div class="qr-title">平板浏览器扫码即测（不用装 App）</div>
+              <div class="qr-desc">直接实测「电脑 → 平板」整条真实通道的带宽、延迟与抖动，测完自动回传本窗口。</div>
+              <div class="url-line">
+                <code id="pairUrl">等待获取本机地址...</code>
+                <button class="btn-text" id="btnCopyUrl" type="button">复制</button>
+              </div>
+              <div class="qr-hint" id="directSyncHint">等待平板扫码测速…（若连不上请检查防火墙放行或切右侧「外出跨网」）</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2：外出 5G / 异地跨网口令同步 -->
+        <div class="pair-panel hidden" id="panelRemote">
+          <div class="qr-desc" style="margin-bottom:8px;">
+            平板在外网连不上内网地址时：可直接填平板实测下载速度（如 <code>25</code>），或粘贴跨网测速页生成的同步口令（如 <code>24.6/32/5.4/0</code>）。
+          </div>
+          <div class="remote-form">
+            <input type="text" id="remoteCodeInput" placeholder="输入下载 Mbps（如 25）或粘贴口令" />
+            <button class="btn-primary btn-sm" id="btnApplyRemote" type="button">合并计算</button>
+          </div>
+          <div class="remote-foot">
+            <span id="remoteHint" class="text-muted">双端分别实测后按木桶短板精准合成</span>
+            <button class="btn-text hidden" id="btnClearTablet" type="button">恢复单端估算</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 卡片二：网络质量 + 后台盯梢 -->
     <section class="card" aria-label="本机网络实测与监控">
       <div class="card-header">
         <div class="card-title-wrap">
-          <span class="card-title">本机网络实测</span>
+          <span class="card-title">网络实测明细</span>
           <span class="card-meta" id="probeNode">待测速</span>
         </div>
         <button class="toggle-wrap" id="btnMonitor" type="button" role="switch" aria-checked="false">
@@ -78,11 +124,11 @@
 
       <div class="metrics-grid">
         <div class="metric-cell">
-          <span class="metric-name">上传带宽</span>
+          <span class="metric-name" id="lblUpload">电脑上传</span>
           <span class="metric-val" id="mUpload">--</span>
         </div>
         <div class="metric-cell">
-          <span class="metric-name">往返延迟</span>
+          <span class="metric-name" id="lblPing">往返延迟</span>
           <span class="metric-val" id="mPing">--</span>
         </div>
         <div class="metric-cell">
@@ -97,7 +143,7 @@
 
       <div class="monitor-pane hidden" id="monitorPane">
         <div class="monitor-meta">
-          <span id="monitorLabel">实时延迟走势（每 3 秒静默采样）</span>
+          <span id="monitorLabel">实时延迟走势（每 3.5 秒静默采样）</span>
           <span id="liveTx">网卡上传：--</span>
         </div>
         <div class="sparkline-box">
@@ -148,7 +194,7 @@
 
     <footer class="footer">
       <span id="lastTime">上次体检：未运行</span>
-      <span>F5 快捷体检 · 仅本地测速不上传隐私</span>
+      <span>F5 快捷体检 · 支持同网扫码双端精测</span>
     </footer>
   </main>
 
