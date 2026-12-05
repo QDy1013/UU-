@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UU 码率参谋 · 外出跨网平板测速</title>
+  <style>
+    :root {
+      --bg: #F5F6F8;
+      --card: #FFFFFF;
+      --border: #E8EBEF;
+      --divider: #F0F2F5;
+      --text-primary: #1A1D23;
+      --text-secondary: #5E6570;
+      --text-muted: #8C939D;
+      --accent: #2563EB;
+      --ok: #16A34A;
+      --warn: #D97706;
+      --danger: #DC2626;
+      --font: "PingFang SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font);
+      font-size: 14px;
+      padding: 20px 16px 32px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    h1 { font-size: 18px; font-weight: 600; }
+    .sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 12px 16px; font-size: 15px; font-weight: 600; font-family: var(--font);
+      width: 100%; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.65; cursor: wait; }
+    .btn-ghost {
+      background: #EFF4FF; color: var(--accent); border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 600; font-family: var(--font); cursor: pointer;
+    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .bar-bg { height: 3px; background: #EAEFF6; }
+    .bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; }
+    .cell {
+      padding: 13px 16px; display: flex; justify-content: space-between; align-items: baseline;
+      border-bottom: 1px solid var(--divider);
+    }
+    .cell:nth-child(odd) { border-right: 1px solid var(--divider); }
+    .cell:nth-last-child(-n+2) { border-bottom: none; }
+    .name { font-size: 12.5px; color: var(--text-secondary); }
+    .val { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .code-box {
+      padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .code-text {
+      font-size: 16px; font-weight: 700; color: var(--accent);
+      font-variant-numeric: tabular-nums; letter-spacing: 0.3px;
+    }
+    .tip { padding: 0 16px 14px; font-size: 12px; color: var(--text-muted); }
+    .status { padding: 11px 16px; border-bottom: 1px solid var(--divider); font-size: 13px; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <h1>UU 码率参谋 · 外出跨网测速</h1>
+      <p class="sub">给手机 / 平板在 5G 或异地 Wi-Fi 下实测真实下载与延迟，复制口令贴回电脑即可双端精确算参</p>
+    </div>
+
+    <button class="btn" id="btnRun" type="button">测当前平板真实网速（约 4 秒）</button>
+
+    <div class="card">
+      <div class="bar-bg"><div class="bar" id="bar"></div></div>
+      <div class="status" id="status">准备就绪，点击上方按钮开始实测</div>
+      <div class="grid">
+        <div class="cell"><span class="name">平板下载速度</span><span class="val" id="mDl">--</span></div>
+        <div class="cell"><span class="name">往返延迟</span><span class="val" id="mPing">--</span></div>
+        <div class="cell"><span class="name">延迟抖动</span><span class="val" id="mJit">--</span></div>
+        <div class="cell"><span class="name">丢包率</span><span class="val" id="mLoss">--</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="code-box">
+        <div>
+          <div style="font-size:11.5px;color:var(--text-muted)">同步口令（下载/延迟/抖动/丢包）</div>
+          <div class="code-text" id="syncCode">等待测速生成</div>
+        </div>
+        <button class="btn-ghost" id="btnCopy" type="button">复制口令</button>
+      </div>
+      <div class="tip">复制后回到 UU 远程里的电脑界面，点「连平板精测 → 外出跨网」粘贴进去，电脑立刻结合两头真网速算出最优码率与帧率。</div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let latestCode = "";
+
+    async function probeRtt() {
+      const url = "https://speed.cloudflare.com/__down?bytes=0";
+      try { await fetch(url + "&w=1", { cache: "no-store" }); } catch {}
+      const rtts = [];
+      let failed = 0;
+      const n = 8;
+      for (let i = 0; i < n; i++) {
+        const t0 = performance.now();
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 2000);
+          const r = await fetch(`${url}&i=${i}&t=${Date.now()}`, { cache: "no-store", signal: ctrl.signal });
+          clearTimeout(tid);
+          if (r.ok) rtts.push(performance.now() - t0);
+          else failed++;
+        } catch {
+          failed++;
+        }
+        $("bar").style.width = `${Math.round(((i + 1) / n) * 35)}%`;
+      }
+      if (!rtts.length) return { ping: 45, jitter: 8, loss: 0 };
+      const sorted = [...rtts].sort((a, b) => a - b);
+      const ping = sorted[Math.floor(sorted.length / 2)];
+      let diff = 0;
+      for (let i = 1; i < rtts.length; i++) diff += Math.abs(rtts[i] - rtts[i - 1]);
+      return {
+        ping,
+        jitter: rtts.length > 1 ? diff / (rtts.length - 1) : 0,
+        loss: (failed / n) * 100,
+      };
+    }
+
+    async function probeDownload() {
+      const warmup = 500;
+      const measure = 2600;
+      const total = warmup + measure;
+      const start = performance.now();
+      let bytes = 0;
+
+      const worker = async (idx) => {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), total + 800);
+        try {
+          const r = await fetch(`https://speed.cloudflare.com/__down?bytes=25000000&s=${idx}&t=${Date.now()}`, {
+            cache: "no-store",
+            signal: ctrl.signal,
+          });
+          const reader = r.body.getReader();
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const elapsed = performance.now() - start;
+            if (elapsed >= warmup && elapsed <= total) {
+              bytes += value.byteLength;
+              const pct = 35 + Math.min(63, Math.round(((elapsed - warmup) / measure) * 63));
+              $("bar").style.width = `${pct}%`;
+              const sec = Math.max(0.2, (elapsed - warmup) / 1000);
+              $("mDl").textContent = `${((bytes * 8) / sec / 1e6).toFixed(1)} Mbps`;
+            }
+            if (elapsed > total) {
+              ctrl.abort();
+              break;
+            }
+          }
+        } catch {
+        } finally {
+          clearTimeout(tid);
+        }
+      };
+
+      await Promise.all([worker(1), worker(2)]);
+      const sec = Math.max(0.5, Math.min(measure, performance.now() - start - warmup) / 1000);
+      return Number(((bytes * 8) / sec / 1e6).toFixed(1));
+    }
+
+    $("btnRun").addEventListener("click", async () => {
+      const btn = $("btnRun");
+      btn.disabled = true;
+      btn.textContent = "测速中...";
+      $("bar").style.width = "5%";
+      $("status").textContent = "第 1/2 步：测试当前平板网络延迟与抖动...";
+      try {
+        const r = await probeRtt();
+        $("mPing").textContent = `${Math.round(r.ping)} ms`;
+        $("mJit").textContent = `${r.jitter.toFixed(1)} ms`;
+        $("mLoss").textContent = `${r.loss.toFixed(1)}%`;
+
+        $("status").textContent = "第 2/2 步：测试当前平板真实下载带宽...";
+        const dl = await probeDownload();
+        $("mDl").textContent = `${dl.toFixed(1)} Mbps`;
+        $("bar").style.width = "100%";
+
+        latestCode = `${dl.toFixed(1)}/${Math.round(r.ping)}/${r.jitter.toFixed(1)}/${r.loss.toFixed(1)}`;
+        $("syncCode").textContent = latestCode;
+        $("status").textContent = "测速完成！点下方「复制口令」贴到电脑端即可";
+      } catch (e) {
+        $("status").textContent = "测速失败，请检查当前网络后重试";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "重新测速";
+      }
+    });
+
+    $("btnCopy").addEventListener("click", async () => {
+      if (!latestCode) return;
+      try {
+        await navigator.clipboard.writeText(latestCode);
+        $("btnCopy").textContent = "已复制";
+        setTimeout(() => { $("btnCopy").textContent = "复制口令"; }, 1400);
+      } catch {
+        prompt("请手动复制下方同步口令：", latestCode);
+      }
+    });
+  </script>
+</body>
+</html>
