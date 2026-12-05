@@ -60,6 +60,9 @@ class StreamAdvisorApi:
             "ping_ms": None,
             "jitter_ms": None,
             "loss_pct": None,
+            "bufferbloat_ms": None,
+            "loaded_ping_ms": None,
+            "probe_ip": None,
             "node_label": "待测速",
             "rtt_source": "",
         }
@@ -92,6 +95,7 @@ class StreamAdvisorApi:
             loss_pct=self._last_metrics.get("loss_pct"),
             peer_profile=prof,
             proxy_warning=proxy_warn,
+            bufferbloat_ms=self._last_metrics.get("bufferbloat_ms"),
             tablet_report=self._tablet_report,
         )
         return rec.to_dict()
@@ -112,6 +116,9 @@ class StreamAdvisorApi:
             "rtt_ms": payload.get("rtt_ms"),
             "jitter_ms": payload.get("jitter_ms"),
             "loss_pct": payload.get("loss_pct"),
+            "bufferbloat_ms": payload.get("bufferbloat_ms"),
+            "refresh_hz": payload.get("refresh_hz"),
+            "screen_res": payload.get("screen_res"),
             "device_label": payload.get("device_label") or "平板",
             "client_ip": payload.get("client_ip") or "",
             "timestamp": datetime.datetime.now().strftime("%H:%M:%S"),
@@ -222,7 +229,13 @@ class StreamAdvisorApi:
                 remote_peers=remote_peers,
                 primary_ip=primary_ip,
             )
-            up_res = measure_upload_bandwidth(primary_nic=primary_nic)
+            probe_ip = rtt_res.get("probe_ip")
+            up_res = measure_upload_bandwidth(
+                primary_nic=primary_nic,
+                idle_ping_ms=rtt_res.get("ping_ms"),
+                probe_ip=probe_ip,
+                primary_ip=primary_ip,
+            )
 
             rtt_src = str(rtt_res.get("rtt_source") or "")
             up_label = str(up_res.get("node_label") or "国内节点")
@@ -233,6 +246,9 @@ class StreamAdvisorApi:
                 "ping_ms": rtt_res.get("ping_ms"),
                 "jitter_ms": rtt_res.get("jitter_ms"),
                 "loss_pct": rtt_res.get("loss_pct"),
+                "loaded_ping_ms": up_res.get("loaded_ping_ms"),
+                "bufferbloat_ms": up_res.get("bufferbloat_ms"),
+                "probe_ip": probe_ip,
                 "node_label": combined_label,
                 "rtt_source": rtt_src,
                 "baseline_tx_mbps": up_res.get("baseline_tx_mbps", 0.0),
@@ -255,8 +271,14 @@ class StreamAdvisorApi:
             self._last_health = collect_system_health()
             health_update = self._last_health
 
-        primary_nic = (self._last_health or {}).get("route", {}).get("primary_nic")
-        sample = self._monitor.tick(primary_nic)
+        route = (self._last_health or {}).get("route", {})
+        primary_nic = route.get("primary_nic")
+        primary_ip = route.get("primary_ip")
+        probe_ip = self._last_metrics.get("probe_ip")
+        if not probe_ip and route.get("remote_peers"):
+            probe_ip = route["remote_peers"][0]
+
+        sample = self._monitor.tick(primary_nic, probe_ip=probe_ip, primary_ip=primary_ip)
         ping_ms = sample["ping_ms"]
         jitter_ms = sample["jitter_ms"]
         loss_pct = sample["loss_pct"]
@@ -299,6 +321,7 @@ class StreamAdvisorApi:
             "loss_pct": loss_pct,
             "live_tx_mbps": sample["live_tx_mbps"],
             "history_rtt": sample["history_rtt"],
+            "target_label": sample.get("target_label", ""),
             "recommendation": rec_dict,
             "health": health_update,
             "alert_message": alert_message,
